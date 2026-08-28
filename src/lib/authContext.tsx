@@ -1,4 +1,3 @@
-import { supabase } from "./supabase";
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User } from '../types';
 import { api, getAuthToken, setAuthToken, removeAuthToken } from './api';
@@ -58,7 +57,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
     } catch {
       removeAuthToken();
-    supabase.auth.signOut();
       setToken(null);
       setUser(null);
     } finally {
@@ -90,7 +88,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     removeAuthToken();
-    supabase.auth.signOut();
     setToken(null);
     setUser(null);
     showToast('You have been logged out.', 'info');
