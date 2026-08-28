@@ -27,6 +27,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     req.url = `/api${req.url}`;
   } else if (!req.url.startsWith('/api') && req.url.startsWith('/admin')) {
     req.url = `/api${req.url}`;
+  } else if (!req.url.startsWith('/api') && req.url.startsWith('/realtime')) {
+    req.url = `/api${req.url}`;
   }
   next();
 });
@@ -1020,6 +1022,16 @@ app.get('/api/admin/export/applications.csv', authenticateToken, requireAdmin, a
 // ==========================================
 // Vite Middleware & Production SPA Static
 // ==========================================
+// Catch-all debug route for unhandled API requests
+app.use('/api/*', (req, res) => {
+  res.status(404).json({
+    error: 'API route not found',
+    requestedUrl: req.url,
+    originalUrl: req.originalUrl,
+    path: req.path
+  });
+});
+
 async function syncMemoryStoreWithSupabase() {
   if (!supabase) return;
   try {
@@ -1046,7 +1058,8 @@ async function startServer() {
   await syncMemoryStoreWithSupabase();
 
   if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1054,7 +1067,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     // Only serve static files if not in a serverless environment
-    if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV) {
+    if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV && !process.env.VERCEL) {
       const distPath = path.join(process.cwd(), 'dist');
       app.use(express.static(distPath));
       app.get('*', (req: Request, res: Response) => {
@@ -1063,7 +1076,7 @@ async function startServer() {
     }
   }
 
-  if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV) {
+  if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV && !process.env.VERCEL) {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
     });
@@ -1071,7 +1084,7 @@ async function startServer() {
 }
 
 // Ensure Supabase is synced if we are in serverless mode too
-if (process.env.NETLIFY || process.env.AWS_EXECUTION_ENV) {
+if (process.env.NETLIFY || process.env.AWS_EXECUTION_ENV || process.env.VERCEL) {
   syncMemoryStoreWithSupabase().catch(console.error);
 } else {
   startServer();
