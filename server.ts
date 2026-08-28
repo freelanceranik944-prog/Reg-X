@@ -1,7 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import crypto from 'crypto';
-import { createServer as createViteServer } from 'vite';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import cors from 'cors';
@@ -292,7 +291,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
   const cleanEmail = email.trim().toLowerCase();
   if (cleanEmail === 'briu@cc.com') return res.status(400).json({ error: 'Reserved admin email cannot be registered normally.' });
 
-  let userId = crypto.randomUUID();
+  let userId: string = crypto.randomUUID();
 
   if (supabase) {
     const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -366,7 +365,16 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
 
 app.get('/api/auth/me', authenticateToken, async (req: Request, res: Response) => {
   const sessionUser = (req as any).user;
-  const user = memoryStore.users.find(u => u.id === sessionUser.userId);
+  let user = memoryStore.users.find(u => u.id === sessionUser.userId);
+  
+  if (supabase && !user) {
+    const { data } = await supabase.from('users').select('*').eq('id', sessionUser.userId).maybeSingle();
+    if (data) {
+      user = data as UserRecord;
+      memoryStore.users.push(user);
+    }
+  }
+
   if (!user) return res.status(404).json({ error: 'User not found' });
   const { password_hash, ...safeUser } = user;
   res.json({ user: safeUser });
@@ -374,25 +382,57 @@ app.get('/api/auth/me', authenticateToken, async (req: Request, res: Response) =
 
 app.put('/api/auth/profile', authenticateToken, async (req: Request, res: Response) => {
   const sessionUser = (req as any).user;
-  const userIndex = memoryStore.users.findIndex(u => u.id === sessionUser.userId);
-  if (userIndex === -1) return res.status(404).json({ error: 'User not found' });
+  
+  let currentUser = memoryStore.users.find(u => u.id === sessionUser.userId);
+  if (supabase && !currentUser) {
+    const { data } = await supabase.from('users').select('*').eq('id', sessionUser.userId).maybeSingle();
+    if (data) currentUser = data as UserRecord;
+  }
+  
+  if (!currentUser) return res.status(404).json({ error: 'User not found' });
 
   const updates = req.body;
   if (updates.password_hash) delete updates.password_hash;
   if (updates.role) delete updates.role;
 
   if (updates.email && updates.email !== sessionUser.email && sessionUser.email !== 'briu@cc.com') {
-    const existing = memoryStore.users.find(u => u.email === updates.email && u.id !== sessionUser.userId);
-    if (existing) return res.status(409).json({ error: 'Email already in use' });
+    let emailExists = false;
+    if (supabase) {
+      const { data } = await supabase.from('users').select('id').eq('email', updates.email).neq('id', sessionUser.userId).maybeSingle();
+      emailExists = !!data;
+    } else {
+      emailExists = !!memoryStore.users.find(u => u.email === updates.email && u.id !== sessionUser.userId);
+    }
+    if (emailExists) return res.status(409).json({ error: 'Email already in use' });
   }
 
   const updatedUser: UserRecord = {
-    ...memoryStore.users[userIndex],
+    ...currentUser,
     ...updates,
     updated_at: new Date().toISOString(),
   };
 
-  memoryStore.users[userIndex] = updatedUser;
+  if (supabase) {
+    const { error } = await supabase.from('users').update({
+      full_name: updatedUser.full_name,
+      phone: updatedUser.phone,
+      whatsapp_number: updatedUser.whatsapp_number,
+      university: updatedUser.university,
+      department: updatedUser.department,
+      batch: updatedUser.batch,
+      student_id: updatedUser.student_id,
+      updated_at: updatedUser.updated_at
+    }).eq('id', sessionUser.userId);
+    if (error) console.error("Supabase profile update error:", error);
+  }
+
+  const userIndex = memoryStore.users.findIndex(u => u.id === sessionUser.userId);
+  if (userIndex !== -1) {
+    memoryStore.users[userIndex] = updatedUser;
+  } else {
+    memoryStore.users.push(updatedUser);
+  }
+
   const { password_hash, ...safeUser } = updatedUser;
   res.json({ user: safeUser, message: 'Profile updated successfully' });
 });
@@ -477,11 +517,15 @@ app.post('/api/courses', authenticateToken, requireAdmin, async (req: Request, r
 });
 
 app.put('/api/courses/:id', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
-  const idx = memoryStore.courses.findIndex(c => c.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'Course not found' });
+  let course = memoryStore.courses.find(c => c.id === req.params.id);
+  if (supabase && !course) {
+    const { data } = await supabase.from('courses').select('*').eq('id', req.params.id).maybeSingle();
+    if (data) course = data as CourseRecord;
+  }
+  if (!course) return res.status(404).json({ error: 'Course not found' });
 
   const updatedCourse: CourseRecord = {
-    ...memoryStore.courses[idx],
+    ...course,
     ...req.body,
     updated_at: new Date().toISOString(),
   };
@@ -491,20 +535,33 @@ app.put('/api/courses/:id', authenticateToken, requireAdmin, async (req: Request
     if (error) console.error("Supabase update error:", error);
   }
 
-  memoryStore.courses[idx] = updatedCourse;
+  const idx = memoryStore.courses.findIndex(c => c.id === req.params.id);
+  if (idx !== -1) {
+    memoryStore.courses[idx] = updatedCourse;
+  } else {
+    memoryStore.courses.push(updatedCourse);
+  }
+
   broadcastUpdate('course_updated', updatedCourse);
   res.json({ course: updatedCourse, message: 'Course updated successfully' });
 });
 
 app.delete('/api/courses/:id', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
-  const idx = memoryStore.courses.findIndex(c => c.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'Course not found' });
+  let course = memoryStore.courses.find(c => c.id === req.params.id);
+  if (supabase && !course) {
+    const { data } = await supabase.from('courses').select('id').eq('id', req.params.id).maybeSingle();
+    if (data) course = data as any;
+  }
+  if (!course) return res.status(404).json({ error: 'Course not found' });
 
   const deletedId = req.params.id;
   if (supabase) {
     await supabase.from('courses').delete().eq('id', deletedId);
   }
-  memoryStore.courses.splice(idx, 1);
+  
+  const idx = memoryStore.courses.findIndex(c => c.id === deletedId);
+  if (idx !== -1) memoryStore.courses.splice(idx, 1);
+  
   broadcastUpdate('course_deleted', { id: deletedId });
   res.json({ message: 'Course deleted successfully' });
 });
@@ -687,19 +744,29 @@ app.put('/api/admin/applications/:id/status', authenticateToken, requireAdmin, a
     return res.status(400).json({ error: 'Invalid status' });
   }
 
-  const appIndex = memoryStore.applications.findIndex(a => a.id === req.params.id);
-  if (appIndex === -1) return res.status(404).json({ error: 'Application not found' });
+  let application = memoryStore.applications.find(a => a.id === req.params.id);
+  if (supabase && !application) {
+    const { data } = await supabase.from('applications').select('*').eq('id', req.params.id).maybeSingle();
+    if (data) application = data as ApplicationRecord;
+  }
+  if (!application) return res.status(404).json({ error: 'Application not found' });
 
   if (supabase) {
     const { error } = await supabase.from('applications').update({ status }).eq('id', req.params.id);
     if (error) console.error("Supabase update app error:", error);
   }
 
-  memoryStore.applications[appIndex].status = status;
-  const updated = memoryStore.applications[appIndex];
+  const appIndex = memoryStore.applications.findIndex(a => a.id === req.params.id);
+  if (appIndex !== -1) {
+    memoryStore.applications[appIndex].status = status;
+    application = memoryStore.applications[appIndex];
+  } else {
+    application.status = status;
+    memoryStore.applications.push(application);
+  }
 
-  broadcastUpdate('application_status_changed', updated);
-  res.json({ application: updated, message: 'Application status updated' });
+  broadcastUpdate('application_status_changed', application);
+  res.json({ application, message: 'Application status updated' });
 });
 
 // ==========================================
@@ -743,7 +810,7 @@ app.post('/api/admin/users', authenticateToken, requireAdmin, async (req: Reques
   const existing = memoryStore.users.find(u => u.email === cleanEmail);
   if (existing) return res.status(409).json({ error: 'Email already exists' });
 
-  let userId = crypto.randomUUID();
+  let userId: string = crypto.randomUUID();
   const password = req.body.password || 'temp1234';
 
   if (supabase) {
@@ -785,13 +852,16 @@ app.post('/api/admin/users', authenticateToken, requireAdmin, async (req: Reques
 });
 
 app.delete('/api/admin/users/:id', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
-  const user = memoryStore.users.find(u => u.id === req.params.id);
-  if (user && user.email === 'briu@cc.com') {
+  let user = memoryStore.users.find(u => u.id === req.params.id);
+  if (supabase && !user) {
+    const { data } = await supabase.from('users').select('*').eq('id', req.params.id).maybeSingle();
+    if (data) user = data as UserRecord;
+  }
+  
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  if (user.email === 'briu@cc.com') {
     return res.status(403).json({ error: 'Cannot delete the primary admin account' });
   }
-
-  const idx = memoryStore.users.findIndex(u => u.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: 'User not found' });
 
   const deletedId = req.params.id;
 
@@ -799,7 +869,11 @@ app.delete('/api/admin/users/:id', authenticateToken, requireAdmin, async (req: 
     await supabase.from('users').delete().eq('id', deletedId);
   }
 
-  memoryStore.users.splice(idx, 1);
+  const idx = memoryStore.users.findIndex(u => u.id === deletedId);
+  if (idx !== -1) {
+    memoryStore.users.splice(idx, 1);
+  }
+  
   broadcastUpdate('user_deleted', { id: deletedId });
   res.json({ message: 'User deleted successfully' });
 });
@@ -955,22 +1029,35 @@ async function startServer() {
   await syncMemoryStoreWithSupabase();
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    // Only serve static files if not in a serverless environment
+    if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV) {
+      const distPath = path.join(process.cwd(), 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (req: Request, res: Response) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+  if (!process.env.NETLIFY && !process.env.AWS_EXECUTION_ENV) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  }
 }
 
-startServer();
+// Ensure Supabase is synced if we are in serverless mode too
+if (process.env.NETLIFY || process.env.AWS_EXECUTION_ENV) {
+  syncMemoryStoreWithSupabase().catch(console.error);
+} else {
+  startServer();
+}
+
+export default app;
