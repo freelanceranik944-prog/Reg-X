@@ -1,0 +1,6 @@
+{
+  "name": "Reg-X",
+  "description": "Skill Development User Registration and Course Application Platform with Neomorphic design and real-time spin discounts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

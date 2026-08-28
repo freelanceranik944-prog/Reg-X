@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@layer base {
+  * {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+
+  h1, h2, .font-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+}
+
+/* Sophisticated Dark Theme Surfaces & Utility Classes */
+.neo-surface {
+  background: #141414;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.8), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.neo-surface-sm {
+  background: #181818;
+  box-shadow: 0 4px 15px -2px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.neo-surface-card {
+  background: linear-gradient(145deg, #181818 0%, #121212 100%);
+  box-shadow: 0 12px 35px -8px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+.neo-inset {
+  background: #0D0D0D;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.neo-inset-sm {
+  background: #0E0E0E;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.neo-btn {
+  background: #1A1A1A;
+  color: #F0F0F0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.neo-btn:hover {
+  background: #242424;
+  border-color: rgba(212, 175, 55, 0.4);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.neo-btn:active {
+  background: #141414;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  transform: translateY(1px);
+}
+
+.neo-btn-primary {
+  background: linear-gradient(135deg, #E5C158 0%, #D4AF37 50%, #C49C2C 100%);
+  color: #0A0A0A;
+  font-weight: 700;
+  box-shadow: 0 4px 18px rgba(212, 175, 55, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.neo-btn-primary:hover {
+  background: linear-gradient(135deg, #F3D272 0%, #E5C158 50%, #D4AF37 100%);
+  box-shadow: 0 6px 24px rgba(212, 175, 55, 0.45);
+  transform: translateY(-1px);
+}
+
+.neo-btn-primary:active {
+  background: #C49C2C;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+  transform: translateY(1px);
+}
+
+.neo-btn-success {
+  background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.neo-btn-danger {
+  background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Animations */
+@keyframes pulse-slow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s ease-in-out infinite;
+}
+
+/* Prevent text overflow on mobile */
+.break-word-safe {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+
+/* Custom Gold Gradient text helper */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #FFF0B3 0%, #D4AF37 50%, #AA8010 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom Scrollbar for Dark Theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0A0A;
+}
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D4AF37;
+}
+

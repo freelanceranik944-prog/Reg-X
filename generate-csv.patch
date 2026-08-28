@@ -1,0 +1,16 @@
+--- src/lib/api.ts
++++ src/lib/api.ts
+@@ -298,11 +298,11 @@
+     return { message: 'User deleted' };
+   },
+ 
+   exportUsersCsvUrl: () => {
+-    return '#'; 
++    return '#'; // Requires client-side Blob generation if used
+   },
+   
+   exportApplicationsCsvUrl: (courseId?: string) => {
+-    return '#';
++    return '#'; // Requires client-side Blob generation if used
+   },
+ };
