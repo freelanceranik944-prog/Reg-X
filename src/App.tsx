@@ -54,8 +54,10 @@ const MainApp: React.FC = () => {
   useEffect(() => {
     if (isAdmin) {
       setCurrentView('admin');
-    } else if (isUser && currentView === 'admin') {
+    } else if (isUser) {
       setCurrentView('user-dashboard');
+    } else {
+      setCurrentView('courses');
     }
   }, [isAdmin, isUser]);
 
@@ -235,10 +237,10 @@ const MainApp: React.FC = () => {
                 ? 'applications'
                 : currentView === 'profile'
                 ? 'profile'
-                : 'overview'
+                : 'courses'
             }
             setActiveTab={(tab) => {
-              if (tab === 'courses') setCurrentView('courses');
+              if (tab === 'courses') setCurrentView('user-dashboard');
               else if (tab === 'applications') setCurrentView('my-applications');
               else if (tab === 'profile') setCurrentView('profile');
               else setCurrentView('user-dashboard');

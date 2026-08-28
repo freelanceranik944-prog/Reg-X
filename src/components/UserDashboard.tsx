@@ -21,8 +21,8 @@ import {
 } from 'lucide-react';
 
 interface UserDashboardProps {
-  activeTab: 'overview' | 'courses' | 'applications' | 'profile';
-  setActiveTab: (tab: 'overview' | 'courses' | 'applications' | 'profile') => void;
+  activeTab: 'courses' | 'applications' | 'profile';
+  setActiveTab: (tab: 'courses' | 'applications' | 'profile') => void;
   courses: Course[];
   applications: Application[];
   userSpins: Record<string, SpinResult>;

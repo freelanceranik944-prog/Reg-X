@@ -113,110 +113,7 @@ const DEFAULT_SPIN_OPTIONS: SpinOption[] = [
   { id: 'opt-6', label: '5% Welcome Perk', discount_percentage: 5, probability: 5, color: '#64748B', text_color: '#FFFFFF' },
 ];
 
-const INITIAL_COURSES: CourseRecord[] = [
-  {
-    id: 'course-1',
-    title: 'Full-Stack Web Development & Modern DevOps',
-    publisher_name: 'Reg-X Engineering Academy',
-    publisher_email: 'support@regx.academy',
-    publisher_whatsapp: '+8801712345678',
-    hero_image_url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80',
-    short_description: 'Master React, TypeScript, Next.js, Node.js, Docker, CI/CD, and Cloud Deployment with hands-on production capstone projects.',
-    description: 'A comprehensive 12-week intensive masterclass taking you from core JavaScript fundamentals to architecting distributed cloud applications. Includes real-world microservice design, automated testing, containerization with Docker, and CI/CD pipelines.',
-    fee: 8000,
-    duration: '12 Weeks (36 Sessions)',
-    schedule: 'Mon & Wed 8:00 PM - 10:00 PM (GMT+6)',
-    eligibility: 'Basic programming knowledge in JavaScript or Python',
-    benefits: [
-      'Live Mentorship from Senior Engineers',
-      'Full Stack Capstone Portfolio',
-      'Verified Certificate of Completion',
-      'Job Placement & Interview Assistance',
-      'Lifetime Access to Community Discord'
-    ],
-    status: 'published',
-    discount_spin_enabled: true,
-    advanced_spin_enabled: true,
-    spin_options: DEFAULT_SPIN_OPTIONS,
-    created_at: new Date(Date.now() - 10 * 86400000).toISOString(),
-  },
-  {
-    id: 'course-2',
-    title: 'AI Engineering: Generative AI, LLMs & Agents',
-    publisher_name: 'AI Innovation Lab',
-    publisher_email: 'ai-lab@regx.academy',
-    publisher_whatsapp: '+8801812345678',
-    hero_image_url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=800&q=80',
-    short_description: 'Build production ready AI applications with Gemini 2.0, Claude, OpenAI APIs, LangChain, RAG architectures, and AI Agents.',
-    description: 'Learn modern AI engineering principles. Construct Retrieval-Augmented Generation (RAG) pipelines with vector databases, build autonomous multi-agent systems, fine-tune models, and deploy high-throughput AI API services.',
-    fee: 12000,
-    duration: '10 Weeks (30 Sessions)',
-    schedule: 'Tue & Thu 8:00 PM - 10:00 PM (GMT+6)',
-    eligibility: 'Python or JavaScript experience',
-    benefits: [
-      'Hands-on Agentic AI Workflows',
-      'Vector DB & RAG Pipeline Implementation',
-      'Multi-Modal Gemini Projects',
-      'Official Reg-X AI Certification',
-      'Industry Expert Guest Lectures'
-    ],
-    status: 'published',
-    discount_spin_enabled: true,
-    advanced_spin_enabled: true,
-    spin_options: DEFAULT_SPIN_OPTIONS,
-    created_at: new Date(Date.now() - 7 * 86400000).toISOString(),
-  },
-  {
-    id: 'course-3',
-    title: 'Cloud Architecture & Kubernetes Mastery',
-    publisher_name: 'Cloud Native Group',
-    publisher_email: 'cloud@regx.academy',
-    publisher_whatsapp: '+8801912345678',
-    hero_image_url: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80',
-    short_description: 'Deep dive into AWS, GCP Cloud Run, Kubernetes container orchestration, Terraform IaC, and zero-downtime microservices.',
-    description: 'Gain practical experience designing scalable cloud-native architectures on GCP and AWS. Master Kubernetes cluster provisioning, Helm charts, service meshes, observability with Prometheus/Grafana, and Infrastructure as Code with Terraform.',
-    fee: 10000,
-    duration: '8 Weeks (24 Sessions)',
-    schedule: 'Fri & Sat 7:00 PM - 9:30 PM (GMT+6)',
-    eligibility: 'Familiarity with Linux terminal and basic networking',
-    benefits: [
-      'GCP & AWS Cloud Sandbox Access',
-      'Kubernetes Cluster Deployment',
-      'Terraform & GitHub Actions CI/CD',
-      'Resume Review & Mock Interviews'
-    ],
-    status: 'published',
-    discount_spin_enabled: true,
-    advanced_spin_enabled: true,
-    spin_options: DEFAULT_SPIN_OPTIONS,
-    created_at: new Date(Date.now() - 4 * 86400000).toISOString(),
-  },
-  {
-    id: 'course-4',
-    title: 'UI/UX Design & Product Strategy Masterclass',
-    publisher_name: 'Design Craft Studio',
-    publisher_email: 'design@regx.academy',
-    publisher_whatsapp: '+8801612345678',
-    hero_image_url: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80',
-    short_description: 'Transform into an industry-ready Product Designer. Master Figma design systems, wireframing, UX research, and usability testing.',
-    description: 'From user psychology and heuristic evaluation to creating scalable component libraries in Figma. Build an end-to-end portfolio case study tested with real users.',
-    fee: 7500,
-    duration: '8 Weeks (24 Sessions)',
-    schedule: 'Sat & Sun 4:00 PM - 6:00 PM (GMT+6)',
-    eligibility: 'Open to beginners and transitioning designers',
-    benefits: [
-      'Figma Advanced Component Systems',
-      'Real Client Case Studies',
-      'Design Portfolio Review',
-      'Certification of UI/UX Excellence'
-    ],
-    status: 'published',
-    discount_spin_enabled: true,
-    advanced_spin_enabled: true,
-    spin_options: DEFAULT_SPIN_OPTIONS,
-    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
-  }
-];
+const INITIAL_COURSES: CourseRecord[] = [];
 
 const INITIAL_ADMIN: UserRecord = {
   id: 'admin-primary-001',
@@ -353,8 +250,32 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
   }
 
   // 2. Regular User Login
-  const user = memoryStore.users.find(u => u.email === cleanEmail);
-  if (!user || user.password_hash !== password) {
+  let user: UserRecord | undefined = memoryStore.users.find(u => u.email === cleanEmail);
+
+  if (supabase) {
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: password,
+    });
+
+    if (authError) {
+      return res.status(401).json({ error: authError.message });
+    }
+
+    const { data: userData } = await supabase.from('users').select('*').eq('email', cleanEmail).single();
+    if (userData) {
+      user = userData as UserRecord;
+      
+      const localIdx = memoryStore.users.findIndex(u => u.email === cleanEmail);
+      if (localIdx === -1) {
+         memoryStore.users.push(user);
+      } else {
+         memoryStore.users[localIdx] = user;
+      }
+    }
+  }
+
+  if (!user || (!supabase && user.password_hash !== password)) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
@@ -371,11 +292,33 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
   const cleanEmail = email.trim().toLowerCase();
   if (cleanEmail === 'briu@cc.com') return res.status(400).json({ error: 'Reserved admin email cannot be registered normally.' });
 
+  let userId = crypto.randomUUID();
+
+  if (supabase) {
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password: password,
+      options: {
+        data: {
+          full_name: full_name.trim(),
+        }
+      }
+    });
+
+    if (authError) {
+      return res.status(400).json({ error: authError.message });
+    }
+
+    if (authData.user) {
+      userId = authData.user.id;
+    }
+  }
+
   const existing = memoryStore.users.find(u => u.email === cleanEmail);
-  if (existing) return res.status(409).json({ error: 'An account with this email already exists' });
+  if (existing && !supabase) return res.status(409).json({ error: 'An account with this email already exists' });
 
   const newUser: UserRecord = {
-    id: 'user-' + crypto.randomUUID(),
+    id: userId,
     email: cleanEmail,
     password_hash: password,
     full_name: full_name.trim(),
@@ -389,7 +332,30 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     created_at: new Date().toISOString(),
   };
 
-  memoryStore.users.unshift(newUser);
+  if (supabase) {
+    const { error: dbError } = await supabase.from('users').insert([
+      {
+        id: newUser.id,
+        email: newUser.email,
+        password_hash: newUser.password_hash,
+        full_name: newUser.full_name,
+        phone: newUser.phone,
+        whatsapp_number: newUser.whatsapp_number,
+        university: newUser.university,
+        department: newUser.department,
+        batch: newUser.batch,
+        student_id: newUser.student_id,
+        role: newUser.role,
+      }
+    ]);
+    if (dbError) {
+       console.error("Supabase insert error:", dbError);
+    }
+  }
+
+  if (!existing) {
+    memoryStore.users.unshift(newUser);
+  }
 
   const token = generateToken(newUser);
   const { password_hash, ...safeUser } = newUser;
@@ -435,11 +401,20 @@ app.put('/api/auth/profile', authenticateToken, async (req: Request, res: Respon
 // Course Routes
 // ==========================================
 app.get('/api/courses', async (req: Request, res: Response) => {
+  if (supabase) {
+    const { data } = await supabase.from('courses').select('*').order('created_at', { ascending: false });
+    if (data) memoryStore.courses = data as CourseRecord[];
+    return res.json({ courses: data || [] });
+  }
   res.json({ courses: memoryStore.courses });
 });
 
 app.get('/api/courses/:id', async (req: Request, res: Response) => {
-  const course = memoryStore.courses.find(c => c.id === req.params.id);
+  let course = memoryStore.courses.find(c => c.id === req.params.id);
+  if (supabase) {
+    const { data } = await supabase.from('courses').select('*').eq('id', req.params.id).maybeSingle();
+    if (data) course = data as CourseRecord;
+  }
   if (!course) return res.status(404).json({ error: 'Course not found' });
 
   let userSpin: SpinResultRecord | null = null;
@@ -450,8 +425,15 @@ app.get('/api/courses/:id', async (req: Request, res: Response) => {
   if (token) {
     const session = activeTokens.get(token);
     if (session) {
-      userSpin = memoryStore.spins.find(s => s.user_id === session.userId && s.course_id === course.id) || null;
-      userApplication = memoryStore.applications.find(a => a.user_id === session.userId && a.course_id === course.id) || null;
+      if (supabase) {
+         const { data: s } = await supabase.from('spins').select('*').eq('user_id', session.userId).eq('course_id', course.id).maybeSingle();
+         if (s) userSpin = s as SpinResultRecord;
+         const { data: a } = await supabase.from('applications').select('*').eq('user_id', session.userId).eq('course_id', course.id).maybeSingle();
+         if (a) userApplication = a as ApplicationRecord;
+      } else {
+         userSpin = memoryStore.spins.find(s => s.user_id === session.userId && s.course_id === course.id) || null;
+         userApplication = memoryStore.applications.find(a => a.user_id === session.userId && a.course_id === course.id) || null;
+      }
     }
   }
 
@@ -460,7 +442,7 @@ app.get('/api/courses/:id', async (req: Request, res: Response) => {
 
 app.post('/api/courses', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
   const newCourse: CourseRecord = {
-    id: 'course-' + crypto.randomUUID(),
+    id: crypto.randomUUID(),
     title: req.body.title || 'Untitled Course',
     publisher_name: req.body.publisher_name || 'Reg-X Academy',
     publisher_email: req.body.publisher_email || 'support@regx.academy',
@@ -480,6 +462,15 @@ app.post('/api/courses', authenticateToken, requireAdmin, async (req: Request, r
     created_at: new Date().toISOString(),
   };
 
+  if (supabase) {
+    const { error } = await supabase.from('courses').insert([{
+      ...newCourse,
+      benefits: newCourse.benefits,
+      spin_options: newCourse.spin_options
+    }]);
+    if (error) console.error("Supabase insert error:", error);
+  }
+
   memoryStore.courses.unshift(newCourse);
   broadcastUpdate('course_created', newCourse);
   res.status(201).json({ course: newCourse, message: 'Course created successfully' });
@@ -495,6 +486,11 @@ app.put('/api/courses/:id', authenticateToken, requireAdmin, async (req: Request
     updated_at: new Date().toISOString(),
   };
 
+  if (supabase) {
+    const { error } = await supabase.from('courses').update(updatedCourse).eq('id', req.params.id);
+    if (error) console.error("Supabase update error:", error);
+  }
+
   memoryStore.courses[idx] = updatedCourse;
   broadcastUpdate('course_updated', updatedCourse);
   res.json({ course: updatedCourse, message: 'Course updated successfully' });
@@ -505,6 +501,9 @@ app.delete('/api/courses/:id', authenticateToken, requireAdmin, async (req: Requ
   if (idx === -1) return res.status(404).json({ error: 'Course not found' });
 
   const deletedId = req.params.id;
+  if (supabase) {
+    await supabase.from('courses').delete().eq('id', deletedId);
+  }
   memoryStore.courses.splice(idx, 1);
   broadcastUpdate('course_deleted', { id: deletedId });
   res.json({ message: 'Course deleted successfully' });
@@ -515,13 +514,25 @@ app.post('/api/courses/:id/spin', authenticateToken, async (req: Request, res: R
   const sessionUser = (req as any).user;
   const courseId = req.params.id;
 
-  const existingApp = memoryStore.applications.find(a => a.user_id === sessionUser.userId && a.course_id === courseId);
+  let existingApp = memoryStore.applications.find(a => a.user_id === sessionUser.userId && a.course_id === courseId);
+  if (supabase && !existingApp) {
+    const { data } = await supabase.from('applications').select('id').eq('user_id', sessionUser.userId).eq('course_id', courseId).maybeSingle();
+    if (data) existingApp = data as any;
+  }
   if (existingApp) return res.status(400).json({ error: 'You have already applied for this course.' });
 
-  const existingSpin = memoryStore.spins.find(s => s.user_id === sessionUser.userId && s.course_id === courseId);
+  let existingSpin = memoryStore.spins.find(s => s.user_id === sessionUser.userId && s.course_id === courseId);
+  if (supabase && !existingSpin) {
+    const { data } = await supabase.from('spins').select('*').eq('user_id', sessionUser.userId).eq('course_id', courseId).maybeSingle();
+    if (data) existingSpin = data as any;
+  }
   if (existingSpin) return res.status(400).json({ error: 'You have already used your spin for this course.' });
 
-  const course = memoryStore.courses.find(c => c.id === courseId);
+  let course = memoryStore.courses.find(c => c.id === courseId);
+  if (supabase && !course) {
+    const { data } = await supabase.from('courses').select('*').eq('id', courseId).maybeSingle();
+    if (data) course = data as CourseRecord;
+  }
   if (!course || course.status !== 'published' || !course.discount_spin_enabled) {
     return res.status(400).json({ error: 'Discount spin is not available for this course.' });
   }
@@ -549,7 +560,7 @@ app.post('/api/courses/:id/spin', authenticateToken, async (req: Request, res: R
   const final_payable_amount = Math.max(0, Math.round(course.fee - (course.fee * discountFraction)));
 
   const spinRecord: SpinResultRecord = {
-    id: 'spin-' + crypto.randomUUID(),
+    id: crypto.randomUUID(),
     user_id: sessionUser.userId,
     course_id: course.id,
     discount_percentage: selectedOption.discount_percentage,
@@ -557,6 +568,11 @@ app.post('/api/courses/:id/spin', authenticateToken, async (req: Request, res: R
     final_payable_amount,
     spin_timestamp: new Date().toISOString(),
   };
+
+  if (supabase) {
+    const { error } = await supabase.from('spins').insert([spinRecord]);
+    if (error) console.error("Supabase insert spin error:", error);
+  }
 
   memoryStore.spins.unshift(spinRecord);
 
@@ -576,16 +592,32 @@ app.post('/api/applications', authenticateToken, async (req: Request, res: Respo
   const { course_id, full_name, university, department, batch, student_id, email, phone, whatsapp_number } = req.body;
   if (!course_id) return res.status(400).json({ error: 'course_id is required' });
 
-  const existingApp = memoryStore.applications.find(a => a.user_id === sessionUser.userId && a.course_id === course_id);
+  let existingApp = memoryStore.applications.find(a => a.user_id === sessionUser.userId && a.course_id === course_id);
+  if (supabase && !existingApp) {
+    const { data } = await supabase.from('applications').select('id').eq('user_id', sessionUser.userId).eq('course_id', course_id).maybeSingle();
+    if (data) existingApp = data as any;
+  }
   if (existingApp) return res.status(400).json({ error: 'You have already applied for this course.' });
 
-  const course = memoryStore.courses.find(c => c.id === course_id);
+  let course = memoryStore.courses.find(c => c.id === course_id);
+  if (supabase && !course) {
+    const { data } = await supabase.from('courses').select('*').eq('id', course_id).maybeSingle();
+    if (data) course = data as CourseRecord;
+  }
   if (!course) return res.status(404).json({ error: 'Course not found.' });
 
-  const user = memoryStore.users.find(u => u.id === sessionUser.userId);
+  let user = memoryStore.users.find(u => u.id === sessionUser.userId);
+  if (supabase && !user) {
+    const { data } = await supabase.from('users').select('*').eq('id', sessionUser.userId).maybeSingle();
+    if (data) user = data as UserRecord;
+  }
   if (!user) return res.status(404).json({ error: 'User not found.' });
 
-  const spin = memoryStore.spins.find(s => s.user_id === sessionUser.userId && s.course_id === course_id);
+  let spin = memoryStore.spins.find(s => s.user_id === sessionUser.userId && s.course_id === course_id);
+  if (supabase && !spin) {
+    const { data } = await supabase.from('spins').select('*').eq('user_id', sessionUser.userId).eq('course_id', course_id).maybeSingle();
+    if (data) spin = data as SpinResultRecord;
+  }
 
   const discount_percentage = spin ? spin.discount_percentage : 0;
   const discount_label = spin ? spin.discount_label : 'No Discount';
@@ -594,7 +626,7 @@ app.post('/api/applications', authenticateToken, async (req: Request, res: Respo
 
   const now = new Date().toISOString();
   const newApp: ApplicationRecord = {
-    id: 'app-' + crypto.randomUUID(),
+    id: crypto.randomUUID(),
     user_id: user.id,
     course_id: course.id,
     full_name: full_name || user.full_name,
@@ -619,6 +651,11 @@ app.post('/api/applications', authenticateToken, async (req: Request, res: Respo
     status: 'pending',
   };
 
+  if (supabase) {
+    const { error } = await supabase.from('applications').insert([newApp]);
+    if (error) console.error("Supabase insert app error:", error);
+  }
+
   memoryStore.applications.unshift(newApp);
   broadcastUpdate('application_created', newApp);
 
@@ -627,11 +664,20 @@ app.post('/api/applications', authenticateToken, async (req: Request, res: Respo
 
 app.get('/api/applications/my', authenticateToken, async (req: Request, res: Response) => {
   const sessionUser = (req as any).user;
+  if (supabase) {
+    const { data } = await supabase.from('applications').select('*').eq('user_id', sessionUser.userId).order('created_at', { ascending: false });
+    return res.json({ applications: data || [] });
+  }
   const userApps = memoryStore.applications.filter(a => a.user_id === sessionUser.userId);
   res.json({ applications: userApps });
 });
 
 app.get('/api/admin/applications', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+  if (supabase) {
+    const { data } = await supabase.from('applications').select('*').order('created_at', { ascending: false });
+    if (data) memoryStore.applications = data as ApplicationRecord[];
+    return res.json({ applications: data || [], total: data?.length || 0 });
+  }
   res.json({ applications: memoryStore.applications, total: memoryStore.applications.length });
 });
 
@@ -644,6 +690,11 @@ app.put('/api/admin/applications/:id/status', authenticateToken, requireAdmin, a
   const appIndex = memoryStore.applications.findIndex(a => a.id === req.params.id);
   if (appIndex === -1) return res.status(404).json({ error: 'Application not found' });
 
+  if (supabase) {
+    const { error } = await supabase.from('applications').update({ status }).eq('id', req.params.id);
+    if (error) console.error("Supabase update app error:", error);
+  }
+
   memoryStore.applications[appIndex].status = status;
   const updated = memoryStore.applications[appIndex];
 
@@ -655,6 +706,24 @@ app.put('/api/admin/applications/:id/status', authenticateToken, requireAdmin, a
 // Admin User Management & Stats
 // ==========================================
 app.get('/api/admin/users', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+  if (supabase) {
+    const { data: users } = await supabase.from('users').select('*').order('created_at', { ascending: false });
+    const { data: applications } = await supabase.from('applications').select('user_id');
+    const { data: spins } = await supabase.from('spins').select('user_id');
+    
+    if (users) memoryStore.users = users as UserRecord[];
+    
+    const usersWithCounts = (users || []).map(u => {
+      const { password_hash, ...safe } = u;
+      return {
+        ...safe,
+        application_count: (applications || []).filter(a => a.user_id === u.id).length,
+        spin_count: (spins || []).filter(s => s.user_id === u.id).length,
+      };
+    });
+    return res.json({ users: usersWithCounts });
+  }
+
   const usersWithCounts = memoryStore.users.map(u => {
     const { password_hash, ...safe } = u;
     return {
@@ -674,10 +743,24 @@ app.post('/api/admin/users', authenticateToken, requireAdmin, async (req: Reques
   const existing = memoryStore.users.find(u => u.email === cleanEmail);
   if (existing) return res.status(409).json({ error: 'Email already exists' });
 
+  let userId = crypto.randomUUID();
+  const password = req.body.password || 'temp1234';
+
+  if (supabase) {
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password: password,
+      options: { data: { full_name: (req.body.full_name || '').trim() || 'New User' } }
+    });
+    if (!authError && authData.user) {
+      userId = authData.user.id;
+    }
+  }
+
   const newUser: UserRecord = {
-    id: 'user-' + crypto.randomUUID(),
+    id: userId,
     email: cleanEmail,
-    password_hash: req.body.password || 'temp1234',
+    password_hash: password,
     full_name: (req.body.full_name || '').trim() || 'New User',
     phone: req.body.phone || '',
     whatsapp_number: req.body.whatsapp_number || '',
@@ -688,6 +771,11 @@ app.post('/api/admin/users', authenticateToken, requireAdmin, async (req: Reques
     role: req.body.role === 'admin' ? 'admin' : 'user',
     created_at: new Date().toISOString(),
   };
+
+  if (supabase) {
+    const { error } = await supabase.from('users').insert([newUser]);
+    if (error) console.error("Supabase insert user error:", error);
+  }
 
   memoryStore.users.unshift(newUser);
 
@@ -706,12 +794,47 @@ app.delete('/api/admin/users/:id', authenticateToken, requireAdmin, async (req: 
   if (idx === -1) return res.status(404).json({ error: 'User not found' });
 
   const deletedId = req.params.id;
+
+  if (supabase) {
+    await supabase.from('users').delete().eq('id', deletedId);
+  }
+
   memoryStore.users.splice(idx, 1);
   broadcastUpdate('user_deleted', { id: deletedId });
   res.json({ message: 'User deleted successfully' });
 });
 
 app.get('/api/admin/stats', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+  if (supabase) {
+    const { data: users } = await supabase.from('users').select('id');
+    const { data: courses } = await supabase.from('courses').select('id, status');
+    const { data: applications } = await supabase.from('applications').select('course_fee, final_payable_amount');
+    const { data: spins } = await supabase.from('spins').select('discount_percentage');
+
+    const totalUsers = users?.length || 0;
+    const totalCourses = courses?.length || 0;
+    const publishedCourses = (courses || []).filter(c => c.status === 'published').length;
+    const totalApplications = applications?.length || 0;
+    const totalSpins = spins?.length || 0;
+    const total100PercentWinners = (spins || []).filter(s => s.discount_percentage === 100).length;
+    
+    const totalProjectedRevenue = (applications || []).reduce((sum, app) => sum + (app.final_payable_amount || 0), 0);
+    const totalDiscountAmount = (applications || []).reduce((sum, app) => sum + Math.max(0, (app.course_fee - app.final_payable_amount) || 0), 0);
+
+    return res.json({
+      stats: {
+        totalUsers,
+        totalCourses,
+        publishedCourses,
+        totalApplications,
+        totalSpins,
+        total100PercentWinners,
+        totalDiscountAmount,
+        totalProjectedRevenue,
+      }
+    });
+  }
+
   const totalUsers = memoryStore.users.length;
   const totalCourses = memoryStore.courses.length;
   const publishedCourses = memoryStore.courses.filter(c => c.status === 'published').length;
@@ -740,7 +863,12 @@ app.get('/api/admin/stats', authenticateToken, requireAdmin, async (req: Request
 // CSV Export Routes
 // ==========================================
 app.get('/api/admin/export/users.csv', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
-  const users = memoryStore.users;
+  let users = memoryStore.users;
+  if (supabase) {
+    const { data } = await supabase.from('users').select('*').order('created_at', { ascending: false });
+    if (data) users = data as UserRecord[];
+  }
+
   const headers = ['ID', 'Full Name', 'Email', 'Phone', 'WhatsApp', 'Role', 'University', 'Department', 'Batch', 'Student ID', 'Registered At'];
   const rows = users.map(u => [
     u.id,
@@ -764,7 +892,15 @@ app.get('/api/admin/export/users.csv', authenticateToken, requireAdmin, async (r
 
 app.get('/api/admin/export/applications.csv', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
   let apps = memoryStore.applications;
-  if (req.query.courseId) {
+  
+  if (supabase) {
+    let query = supabase.from('applications').select('*').order('created_at', { ascending: false });
+    if (req.query.courseId) {
+      query = query.eq('course_id', req.query.courseId);
+    }
+    const { data } = await query;
+    if (data) apps = data as ApplicationRecord[];
+  } else if (req.query.courseId) {
     apps = apps.filter(a => a.course_id === req.query.courseId);
   }
 
@@ -793,7 +929,31 @@ app.get('/api/admin/export/applications.csv', authenticateToken, requireAdmin, a
 // ==========================================
 // Vite Middleware & Production SPA Static
 // ==========================================
+async function syncMemoryStoreWithSupabase() {
+  if (!supabase) return;
+  try {
+    console.log('[AI Studio] Syncing memory store from Supabase...');
+    const { data: users } = await supabase.from('users').select('*').order('created_at', { ascending: false });
+    if (users) memoryStore.users = users as UserRecord[];
+
+    const { data: courses } = await supabase.from('courses').select('*').order('created_at', { ascending: false });
+    if (courses) memoryStore.courses = courses as CourseRecord[];
+
+    const { data: spins } = await supabase.from('spins').select('*').order('spin_timestamp', { ascending: false });
+    if (spins) memoryStore.spins = spins as SpinResultRecord[];
+
+    const { data: apps } = await supabase.from('applications').select('*').order('created_at', { ascending: false });
+    if (apps) memoryStore.applications = apps as ApplicationRecord[];
+
+    console.log(`[AI Studio] Synced: ${memoryStore.users.length} users, ${memoryStore.courses.length} courses, ${memoryStore.applications.length} applications.`);
+  } catch (e) {
+    console.error('[AI Studio] Failed to sync memory store:', e);
+  }
+}
+
 async function startServer() {
+  await syncMemoryStoreWithSupabase();
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
