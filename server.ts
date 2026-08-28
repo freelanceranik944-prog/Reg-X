@@ -14,6 +14,23 @@ app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Netlify serverless routing fix: normalize paths back to what Express expects
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.url.startsWith('/.netlify/functions/api')) {
+    req.url = req.url.replace('/.netlify/functions/api', '/api');
+  } else if (!req.url.startsWith('/api') && req.url.startsWith('/auth')) {
+    // Some serverless wrappers strip the base path entirely
+    req.url = `/api${req.url}`;
+  } else if (!req.url.startsWith('/api') && req.url.startsWith('/courses')) {
+    req.url = `/api${req.url}`;
+  } else if (!req.url.startsWith('/api') && req.url.startsWith('/applications')) {
+    req.url = `/api${req.url}`;
+  } else if (!req.url.startsWith('/api') && req.url.startsWith('/admin')) {
+    req.url = `/api${req.url}`;
+  }
+  next();
+});
+
 // ==========================================
 // Types
 // ==========================================
